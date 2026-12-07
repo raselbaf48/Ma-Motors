@@ -6,3 +6,21 @@ coverage/
 *.log
 .env*
 !.env.example
+
+# Android / app-system build artifacts (regenerated locally; binary files
+# cannot go through the text-only GitHub push tooling)
+android/app/build/
+android/build/
+android/capacitor-cordova-android-plugins/build/
+android/manual-build/
+android/local.properties
+android/gradle/wrapper/gradle-wrapper.jar
+android/app/src/main/res/**/*.png
+android/icon-src/*.png
+public/pwa-192x192.png
+public/pwa-512x512.png
+public/pwa-maskable-512x512.png
+public/apple-touch-icon.png
+public/logo.png
+BUILD-NOTES.md
+android/.gradle/

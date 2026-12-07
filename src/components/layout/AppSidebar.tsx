@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ActivePage } from '../../types/bike';
 import { useAuth } from '../../context/AuthContext';
 import { MASTER_ADMIN_EMAIL } from '../../utils/supabase';
+import { AppDownloadBlock } from '../common/AppDownloadBlock';
 import { 
   LayoutDashboard, 
   Bike, 
@@ -331,6 +332,10 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
             {address || '14 No Ghat, South Potenga, Potenga, Chittagong'}
           </span>
         </div>
+
+        {/* Device-aware app download (Android APK / PC installer / iPhone
+            hint); hidden inside the app itself. */}
+        <AppDownloadBlock compact />
       </div>
     </div>
   );

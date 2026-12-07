@@ -10,6 +10,7 @@ import {
   MessageCircle, 
   ArrowUpRight 
 } from 'lucide-react';
+import { AppDownloadBlock } from '../common/AppDownloadBlock';
 
 interface FooterProps {
   onNavigate: (page: ActivePage) => void;
@@ -96,6 +97,9 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onBrandClick }) => {
               <span>Showroom Map</span>
               <ArrowUpRight className="w-3 h-3" />
             </button>
+          </div>
+          <div className="max-w-sm pt-2">
+            <AppDownloadBlock compact />
           </div>
         </div>
 

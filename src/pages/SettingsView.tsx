@@ -30,6 +30,7 @@ import {
   Clock,
   Mail
 } from 'lucide-react';
+import { triggerFileDownload } from '../utils/download';
 
 interface SyncLogItem {
   id: string;
@@ -345,12 +346,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       cloudProjectUrl: SUPABASE_URL
     };
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `MaMotors_Backup_${new Date().toISOString().split('T')[0]}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
+    // Through triggerFileDownload so the backup lands in the phone's
+    // Downloads folder (with notification) inside the Android app.
+    triggerFileDownload(blob, `MaMotors_Backup_${new Date().toISOString().split('T')[0]}.json`);
   };
 
   // Settings Menu Items (Exact order matching user's reference picture)

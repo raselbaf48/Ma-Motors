@@ -1,0 +1,13 @@
+{
+  "appId": "baf.mamotors.app",
+  "appName": "Ma Motors",
+  "webDir": "dist",
+  "server": {
+    "url": "https://ma-motors.pages.dev",
+    "cleartext": false
+  },
+  "android": {
+    "adjustMarginsForEdgeToEdge": "force",
+    "backgroundColor": "#020617"
+  }
+}

@@ -10,6 +10,7 @@ import {
   Sparkles, 
   CheckCircle2 
 } from 'lucide-react';
+import { AppDownloadBlock } from '../components/common/AppDownloadBlock';
 
 interface AuthPageProps {
   onLoginSuccess: (userName: string) => void;
@@ -174,6 +175,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onLoginSuccess, onNavigate }
             {tab === 'signin' ? 'Sign In to Account' : 'Create Rider Account'}
           </button>
         </form>
+        <AppDownloadBlock />
       </div>
     </div>
   );
