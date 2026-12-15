@@ -125,6 +125,12 @@ export const AppDownloadBlock: React.FC<{ compact?: boolean }> = ({ compact }) =
       capacitorGlobal?.Capacitor?.isNative === true);
 
   const showBlock = !isNativeShell && !isWailsShell && !appInstalled && !installTapped;
+  // Manual hide link only inside the installed PWA — in a browser tab
+  // auto-detect works, so no manual option there (user rule 2026-12-15).
+  const isStandalonePwa =
+    typeof window !== 'undefined' &&
+    (window.matchMedia?.('(display-mode: standalone)').matches === true ||
+      (navigator as unknown as { standalone?: boolean }).standalone === true);
 
   const btnClass =
     'w-full py-3 px-4 rounded-xl bg-slate-900 border border-cyan-500/35 hover:bg-cyan-500/10 text-cyan-300 font-bold text-xs tracking-wider uppercase flex items-center justify-center gap-2 transition-colors';
@@ -166,13 +172,15 @@ export const AppDownloadBlock: React.FC<{ compact?: boolean }> = ({ compact }) =
                 ? 'Tap Install — the setup will download; open it to install Ma Motors with a desktop shortcut. Same account.'
                 : 'Tap Install — the app will download; when it finishes, tap the download notification to install. Same account.')}
           </p>
-          <button
-            type="button"
-            onClick={markInstallTapped}
-            className="w-full text-center text-[11px] text-slate-500 underline underline-offset-2 cursor-pointer"
-          >
-            Already installed the app? Tap to hide this option
-          </button>
+          {isStandalonePwa ? (
+            <button
+              type="button"
+              onClick={markInstallTapped}
+              className="w-full text-center text-[11px] text-slate-500 underline underline-offset-2 cursor-pointer"
+            >
+              Already installed the app? Tap to hide this option
+            </button>
+          ) : null}
         </>
       ) : null}
       {appVersionLabel ? (
