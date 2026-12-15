@@ -1,12 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Download, Monitor, Smartphone } from 'lucide-react';
 
-// Smart app-download block (same system as OfficeMate): Android visitors
-// get the APK, desktop visitors get the real Windows installer, iPhone
-// visitors get the Add-to-Home-Screen hint. Hidden inside the native
-// Android app, the Windows (Wails) app, an installed PWA, and on devices
-// where the Android app is already installed (getInstalledRelatedApps,
-// verified through /.well-known/assetlinks.json).
+// Smart app-install block (same system as OfficeMate/CAFE-UAV): Android
+// visitors get the APK, desktop visitors get the real Windows installer,
+// iPhone visitors get the Add-to-Home-Screen hint. Shown in the browser
+// tab and inside the installed PWA alike; hidden only inside the native
+// Android app, the Windows (Wails) app, and on devices where the Android
+// app is already installed (getInstalledRelatedApps, verified through
+// /.well-known/assetlinks.json) — user rule 2026-12-15.
 export const AppDownloadBlock: React.FC<{ compact?: boolean }> = ({ compact }) => {
   const [appInstalled, setAppInstalled] = useState(false);
   const [downloadHint, setDownloadHint] = useState('');
@@ -74,20 +75,30 @@ export const AppDownloadBlock: React.FC<{ compact?: boolean }> = ({ compact }) =
     return 'desktop';
   }, []);
 
-  const isStandalonePwa =
-    typeof window !== 'undefined' &&
-    (window.matchMedia?.('(display-mode: standalone)').matches ||
-      (navigator as unknown as Record<string, unknown>).standalone === true);
   const isWailsShell =
     typeof window !== 'undefined' &&
     ('wails' in window ||
       'go' in window ||
       !!(window as unknown as { chrome?: { webview?: unknown } }).chrome
         ?.webview);
+  // NOTE: never test `'Capacitor' in window` — if the web bundle ever
+  // imports @capacitor/core it sets window.Capacitor on the plain web
+  // too and would hide the button everywhere (CAFE-UAV lesson
+  // 2026-12-15). Only the native bridge / a true native platform counts.
+  const capacitorGlobal =
+    typeof window !== 'undefined'
+      ? (window as unknown as {
+          Capacitor?: { isNativePlatform?: () => boolean; isNative?: boolean };
+          MaMotorsDownloader?: unknown;
+        })
+      : undefined;
   const isNativeShell =
-    typeof window !== 'undefined' && 'Capacitor' in window;
+    typeof window !== 'undefined' &&
+    (!!capacitorGlobal?.MaMotorsDownloader ||
+      capacitorGlobal?.Capacitor?.isNativePlatform?.() === true ||
+      capacitorGlobal?.Capacitor?.isNative === true);
 
-  const showBlock = !isNativeShell && !isWailsShell && !isStandalonePwa && !appInstalled;
+  const showBlock = !isNativeShell && !isWailsShell && !appInstalled;
 
   const btnClass =
     'w-full py-3 px-4 rounded-xl bg-slate-900 border border-cyan-500/35 hover:bg-cyan-500/10 text-cyan-300 font-bold text-xs tracking-wider uppercase flex items-center justify-center gap-2 transition-colors';
@@ -99,7 +110,7 @@ export const AppDownloadBlock: React.FC<{ compact?: boolean }> = ({ compact }) =
           {downloadPlatform === 'android' ? (
             <a href="/MaMotors.apk" download className={btnClass}>
               <Smartphone className="w-4 h-4" />
-              <span>Download Android App</span>
+              <span>Install Android App</span>
               <Download className="w-4 h-4" />
             </a>
           ) : downloadPlatform === 'ios' ? (
@@ -113,21 +124,21 @@ export const AppDownloadBlock: React.FC<{ compact?: boolean }> = ({ compact }) =
               className={`${btnClass} cursor-pointer`}
             >
               <Smartphone className="w-4 h-4" />
-              <span>Get the iPhone App</span>
+              <span>Install iPhone App</span>
               <Download className="w-4 h-4" />
             </button>
           ) : (
             <a href="/MaMotors-Setup.exe" download className={btnClass}>
               <Monitor className="w-4 h-4" />
-              <span>Download PC App</span>
+              <span>Install PC App</span>
               <Download className="w-4 h-4" />
             </a>
           )}
           <p className="text-center text-[11px] text-slate-500">
             {downloadHint ||
               (downloadPlatform === 'desktop'
-                ? 'Get the Ma Motors program for this computer — it installs with a desktop shortcut.'
-                : 'Get Ma Motors on your phone — same account, same showroom data.')}
+                ? 'Tap Install — the setup will download; open it to install Ma Motors with a desktop shortcut. Same account.'
+                : 'Tap Install — the app will download; when it finishes, tap the download notification to install. Same account.')}
           </p>
         </>
       ) : null}
