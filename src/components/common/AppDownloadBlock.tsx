@@ -11,13 +11,20 @@ import { Download, Monitor, Smartphone } from 'lucide-react';
 // Fallback for getInstalledRelatedApps silently failing (old cached PWA
 // manifest / non-Chrome): once Install is tapped in this browser/PWA, the
 // button hides immediately and on every later open (CAFE-UAV pattern).
+// Refinement 2026-12-15: localStorage alone didn't stick on the user's
+// device (CAFE-UAV reinstall), so the flag is also kept in a 1-year
+// cookie and either store hides the button; a small manual hide link
+// covers devices where the app was installed without tapping here.
 const INSTALL_TAPPED_KEY = 'ma_motors_install_tapped_v1';
 
 export const AppDownloadBlock: React.FC<{ compact?: boolean }> = ({ compact }) => {
   const [appInstalled, setAppInstalled] = useState(false);
   const [installTapped, setInstallTapped] = useState<boolean>(() => {
     try {
-      return window.localStorage.getItem(INSTALL_TAPPED_KEY) === '1';
+      return (
+        window.localStorage.getItem(INSTALL_TAPPED_KEY) === '1' ||
+        document.cookie.includes(`${INSTALL_TAPPED_KEY}=1`)
+      );
     } catch {
       return false;
     }
@@ -25,6 +32,7 @@ export const AppDownloadBlock: React.FC<{ compact?: boolean }> = ({ compact }) =
   const markInstallTapped = () => {
     try {
       window.localStorage.setItem(INSTALL_TAPPED_KEY, '1');
+      document.cookie = `${INSTALL_TAPPED_KEY}=1; max-age=31536000; path=/; SameSite=Lax`;
     } catch {}
     setInstallTapped(true);
   };
@@ -158,6 +166,13 @@ export const AppDownloadBlock: React.FC<{ compact?: boolean }> = ({ compact }) =
                 ? 'Tap Install — the setup will download; open it to install Ma Motors with a desktop shortcut. Same account.'
                 : 'Tap Install — the app will download; when it finishes, tap the download notification to install. Same account.')}
           </p>
+          <button
+            type="button"
+            onClick={markInstallTapped}
+            className="w-full text-center text-[11px] text-slate-500 underline underline-offset-2 cursor-pointer"
+          >
+            Already installed the app? Tap to hide this option
+          </button>
         </>
       ) : null}
       {appVersionLabel ? (
