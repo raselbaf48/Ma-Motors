@@ -8,8 +8,26 @@ import { Download, Monitor, Smartphone } from 'lucide-react';
 // Android app, the Windows (Wails) app, and on devices where the Android
 // app is already installed (getInstalledRelatedApps, verified through
 // /.well-known/assetlinks.json) — user rule 2026-12-15.
+// Fallback for getInstalledRelatedApps silently failing (old cached PWA
+// manifest / non-Chrome): once Install is tapped in this browser/PWA, the
+// button hides immediately and on every later open (CAFE-UAV pattern).
+const INSTALL_TAPPED_KEY = 'ma_motors_install_tapped_v1';
+
 export const AppDownloadBlock: React.FC<{ compact?: boolean }> = ({ compact }) => {
   const [appInstalled, setAppInstalled] = useState(false);
+  const [installTapped, setInstallTapped] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem(INSTALL_TAPPED_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+  const markInstallTapped = () => {
+    try {
+      window.localStorage.setItem(INSTALL_TAPPED_KEY, '1');
+    } catch {}
+    setInstallTapped(true);
+  };
   const [downloadHint, setDownloadHint] = useState('');
   const [appVersionLabel, setAppVersionLabel] = useState('');
 
@@ -98,7 +116,7 @@ export const AppDownloadBlock: React.FC<{ compact?: boolean }> = ({ compact }) =
       capacitorGlobal?.Capacitor?.isNativePlatform?.() === true ||
       capacitorGlobal?.Capacitor?.isNative === true);
 
-  const showBlock = !isNativeShell && !isWailsShell && !appInstalled;
+  const showBlock = !isNativeShell && !isWailsShell && !appInstalled && !installTapped;
 
   const btnClass =
     'w-full py-3 px-4 rounded-xl bg-slate-900 border border-cyan-500/35 hover:bg-cyan-500/10 text-cyan-300 font-bold text-xs tracking-wider uppercase flex items-center justify-center gap-2 transition-colors';
@@ -108,7 +126,7 @@ export const AppDownloadBlock: React.FC<{ compact?: boolean }> = ({ compact }) =
       {showBlock ? (
         <>
           {downloadPlatform === 'android' ? (
-            <a href="/MaMotors.apk" download className={btnClass}>
+            <a href="/MaMotors.apk" download onClick={markInstallTapped} className={btnClass}>
               <Smartphone className="w-4 h-4" />
               <span>Install Android App</span>
               <Download className="w-4 h-4" />
@@ -128,7 +146,7 @@ export const AppDownloadBlock: React.FC<{ compact?: boolean }> = ({ compact }) =
               <Download className="w-4 h-4" />
             </button>
           ) : (
-            <a href="/MaMotors-Setup.exe" download className={btnClass}>
+            <a href="/MaMotors-Setup.exe" download onClick={markInstallTapped} className={btnClass}>
               <Monitor className="w-4 h-4" />
               <span>Install PC App</span>
               <Download className="w-4 h-4" />
