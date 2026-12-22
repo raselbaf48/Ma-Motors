@@ -49,6 +49,7 @@ import { AdditionalCostPage } from './pages/AdditionalCostPage';
 import { AddBikePage } from './pages/AddBikePage';
 import { AdminPage } from './pages/AdminPage';
 import { AdminPinModal } from './components/modals/AdminPinModal';
+import { MasterControlPanel } from './pages/MasterControlPanel';
 
 export default function App() {
   const { 
@@ -56,7 +57,8 @@ export default function App() {
     isPinModalOpen, 
     closePinModal, 
     openPinModal, 
-    verifyAdminPin 
+    verifyAdminPin,
+    handlePinSuccess 
   } = useAuth();
 
   // Navigation: Default to 'dashboard' if admin, or 'stock' (Our Collection) for customers
@@ -624,7 +626,8 @@ export default function App() {
           <AdminPinModal 
             isOpen={isPinModalOpen} 
             onClose={closePinModal} 
-            verifyPin={verifyAdminPin} 
+            verifyPin={verifyAdminPin}
+            onSuccess={handlePinSuccess}
           />
         </div>
       );
@@ -866,6 +869,24 @@ export default function App() {
               )
             )}
 
+            {/* 6b. Master Control Panel (same system as OfficeMate) */}
+            {currentPage === 'master' && (
+              isAdmin ? (
+                <MasterControlPanel
+                  bikesCount={bikes.length}
+                  purchasesCount={purchases.length}
+                  salesCount={sales.length}
+                  onNavigate={handleNavigate}
+                />
+              ) : (
+                <AdminRestrictedNotice
+                  pageTitle="Master Control"
+                  onOpenLogin={() => openPinModal(() => setCurrentPage('master'))}
+                  onBackToCollection={() => setCurrentPage('stock')}
+                />
+              )
+            )}
+
             {/* 7. Dedicated Admin Panel */}
             {currentPage === 'admin' && (
               isAdmin ? (
@@ -896,6 +917,7 @@ export default function App() {
           isOpen={isPinModalOpen}
           onClose={closePinModal}
           verifyPin={verifyAdminPin}
+          onSuccess={handlePinSuccess}
         />
       </div>
     </div>

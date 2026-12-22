@@ -7,6 +7,10 @@ import {
   UserRole 
 } from '../utils/supabase';
 
+export const MASTER_USER_ID = '48456';
+// First-login fallback only: used until the Master sets his own PIN in-app
+// (stored per-device in localStorage 'mamotors_admin_pin'). Once a custom
+// PIN is set, this default no longer works.
 export const DEFAULT_ADMIN_PIN = '1111';
 
 interface AuthContextType {
@@ -17,12 +21,13 @@ interface AuthContextType {
   loading: boolean;
   error: string | null;
   // PIN Auth
-  verifyAdminPin: (pin: string) => boolean;
+  verifyAdminPin: (pin: string, userId?: string) => boolean;
   logoutAdmin: () => void;
   changeAdminPin: (oldPin: string, newPin: string) => boolean;
   isPinModalOpen: boolean;
   openPinModal: (callback?: () => void) => void;
   closePinModal: () => void;
+  handlePinSuccess: () => void;
   // Supabase Auth
   signInWithGmail: () => Promise<void>;
   signOut: () => Promise<void>;
@@ -65,7 +70,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Retrieve current active Admin PIN (defaults to 1111)
+  // Retrieve current active Master PIN (custom PIN if set, else first-login default)
   const getStoredAdminPin = (): string => {
     try {
       const customPin = localStorage.getItem('mamotors_admin_pin');
@@ -78,10 +83,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return DEFAULT_ADMIN_PIN;
   };
 
-  const verifyAdminPin = (enteredPin: string): boolean => {
+  const recordMasterLogin = (userId: string, status: 'success' | 'failed') => {
+    try {
+      const key = 'mamotors_master_login_history';
+      const prev = JSON.parse(localStorage.getItem(key) || '[]');
+      const entry = { id: `ml-${Date.now()}`, userId, status, at: new Date().toISOString() };
+      localStorage.setItem(key, JSON.stringify([entry, ...(Array.isArray(prev) ? prev : [])].slice(0, 100)));
+    } catch { /* ignore */ }
+  };
+
+  const verifyAdminPin = (enteredPin: string, enteredUserId: string = MASTER_USER_ID): boolean => {
     const validPin = getStoredAdminPin();
     const cleanEntered = enteredPin.trim();
-    if (cleanEntered === validPin || cleanEntered === DEFAULT_ADMIN_PIN) {
+    const cleanId = (enteredUserId || '').trim();
+    if (cleanId === MASTER_USER_ID && cleanEntered === validPin) {
+      recordMasterLogin(cleanId, 'success');
       setIsAdminPinVerified(true);
       try {
         localStorage.setItem('mamotors_admin_pin_session', 'true');
@@ -90,6 +106,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
       return true;
     }
+    recordMasterLogin(cleanId || 'unknown', 'failed');
     return false;
   };
 
@@ -107,10 +124,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const changeAdminPin = (oldPin: string, newPin: string): boolean => {
     const currentPin = getStoredAdminPin();
-    if (oldPin.trim() !== currentPin && oldPin.trim() !== DEFAULT_ADMIN_PIN) {
+    if (oldPin.trim() !== currentPin) {
       return false;
     }
-    if (!newPin || newPin.trim().length < 4) {
+    if (!newPin || !/^\d{4,12}$/.test(newPin.trim())) {
       return false;
     }
     try {
@@ -277,6 +294,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isPinModalOpen,
         openPinModal,
         closePinModal,
+        handlePinSuccess,
         signInWithGmail,
         signOut,
         switchAccount,

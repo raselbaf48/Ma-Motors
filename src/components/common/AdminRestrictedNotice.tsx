@@ -39,7 +39,7 @@ export const AdminRestrictedNotice: React.FC<AdminRestrictedNoticeProps> = ({
             <span>অ্যাডমিন হিসেবে প্রবেশ করতে চান?</span>
           </div>
           <p className="text-[11px] text-slate-400 leading-normal pl-6">
-            নিচের বাটনে ক্লিক করে অ্যাডমিন পিন (<strong className="text-amber-300 font-mono">1111</strong>) দিয়ে তাৎক্ষণিক আনলক করুন।
+            নিচের বাটনে ক্লিক করে Master User ID <strong className="text-amber-300 font-mono">48456</strong> ও Master PIN দিয়ে আনলক করুন।
           </p>
         </div>
 
@@ -50,7 +50,7 @@ export const AdminRestrictedNotice: React.FC<AdminRestrictedNoticeProps> = ({
             className="w-full py-3 px-4 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-bold text-xs rounded-xl shadow-lg shadow-amber-500/20 transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-95"
           >
             <Crown className="w-4 h-4" />
-            <span>Enter Admin PIN (1111)</span>
+            <span>Master Control Login (ID: 48456)</span>
           </button>
 
           {onBackToCollection && (

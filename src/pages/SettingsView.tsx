@@ -31,6 +31,7 @@ import {
   Mail
 } from 'lucide-react';
 import { triggerFileDownload } from '../utils/download';
+import { MASTER_USER_ID, useAuth } from '../context/AuthContext';
 
 interface SyncLogItem {
   id: string;
@@ -126,14 +127,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     }
   };
 
-  // Admin Security PIN Management State (Default 1111)
-  const [currentPin, setCurrentPin] = useState<string>(() => {
-    try {
-      return localStorage.getItem('mamotors_admin_pin') || '1111';
-    } catch {
-      return '1111';
-    }
-  });
+  // Master PIN management (Master User ID 48456; PIN set by Master in-app)
+  const { changeAdminPin } = useAuth();
+  const [currentPinInput, setCurrentPinInput] = useState('');
   const [newPinInput, setNewPinInput] = useState('');
   const [pinSuccessMsg, setPinSuccessMsg] = useState('');
   const [pinErrorMsg, setPinErrorMsg] = useState('');
@@ -227,19 +223,18 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     setPinSuccessMsg('');
     setPinErrorMsg('');
     const clean = newPinInput.trim();
-    if (!clean || clean.length < 4) {
+    if (!/^\d{4,12}$/.test(clean)) {
       setPinErrorMsg('পিন অবশ্যই কমপক্ষে ৪-ডিজিটের সংখ্যা হতে হবে');
       return;
     }
-    try {
-      localStorage.setItem('mamotors_admin_pin', clean);
-      setCurrentPin(clean);
-      setNewPinInput('');
-      setPinSuccessMsg(`অ্যাডমিন পিন সফলভাবে আপডেট করা হয়েছে! নতুন পিন: ${clean}`);
-      setTimeout(() => setPinSuccessMsg(''), 4000);
-    } catch {
-      setPinErrorMsg('পিন সংরক্ষণে সমস্যা হয়েছে');
+    if (!changeAdminPin(currentPinInput, clean)) {
+      setPinErrorMsg('বর্তমান PIN সঠিক নয়');
+      return;
     }
+    setCurrentPinInput('');
+    setNewPinInput('');
+    setPinSuccessMsg('Master PIN সফলভাবে আপডেট করা হয়েছে!');
+    setTimeout(() => setPinSuccessMsg(''), 4000);
   };
 
   const handleAddAdminEmail = (e: React.FormEvent) => {
@@ -708,18 +703,29 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         {activeSection === 'pin' && (
           <div className="p-4 sm:p-5 overflow-y-auto space-y-4">
             <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-xs text-amber-200">
-              বর্তমান অ্যাডমিন পিন: <strong className="text-amber-300 font-mono text-sm">{currentPin}</strong>
+              Master User ID: <strong className="text-amber-300 font-mono text-sm">{MASTER_USER_ID}</strong> — Master PIN বদলাতে বর্তমান PIN দিন (PIN কখনো স্ক্রিনে দেখানো হয় না)
             </div>
 
             <form onSubmit={handleUpdatePin} className="space-y-3 text-xs">
               <div>
-                <label className="text-slate-400 block mb-1">নতুন ৪-ডিজিট পিন লিখুন:</label>
+                <label className="text-slate-400 block mb-1">বর্তমান Master PIN:</label>
                 <input
-                  type="text"
-                  maxLength={8}
+                  type="password"
+                  inputMode="numeric"
+                  maxLength={12}
+                  value={currentPinInput}
+                  onChange={(e) => setCurrentPinInput(e.target.value.replace(/\D/g, ''))}
+                  placeholder="••••"
+                  className="w-full bg-[#0a1120] border border-slate-800 rounded-lg p-2.5 text-white font-mono text-xs mb-3"
+                />
+                <label className="text-slate-400 block mb-1">নতুন Master PIN (সব অ্যাপের একই PIN):</label>
+                <input
+                  type="password"
+                  inputMode="numeric"
+                  maxLength={12}
                   value={newPinInput}
                   onChange={(e) => setNewPinInput(e.target.value.replace(/\D/g, ''))}
-                  placeholder="যেমন: 2222 বা 5555"
+                  placeholder="••••"
                   className="w-full bg-[#0a1120] border border-slate-800 rounded-lg p-2.5 text-white font-mono text-xs"
                 />
               </div>
@@ -737,7 +743,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 className="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <KeyRound className="w-3.5 h-3.5" />
-                <span>পিন পরিবর্তন করুন (Update PIN)</span>
+                <span>Change Master PIN</span>
               </button>
             </form>
           </div>

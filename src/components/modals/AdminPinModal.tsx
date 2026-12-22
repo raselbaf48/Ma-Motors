@@ -1,86 +1,61 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Crown, X, Check, KeyRound } from 'lucide-react';
+import { Crown, X, Check, KeyRound, LogIn } from 'lucide-react';
+import { MASTER_USER_ID } from '../../context/AuthContext';
 
 interface AdminPinModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess?: () => void;
-  verifyPin: (pin: string) => boolean;
+  verifyPin: (pin: string, userId?: string) => boolean;
 }
 
+// Master Control login — same system as OfficeMate: fixed Master User ID
+// 48456 + Master PIN (set by the Master himself in Master Control Panel →
+// Access & Credentials). No default PIN is shown here.
 export const AdminPinModal: React.FC<AdminPinModalProps> = ({
   isOpen,
   onClose,
   onSuccess,
   verifyPin
 }) => {
+  const [userId, setUserId] = useState(MASTER_USER_ID);
   const [pin, setPin] = useState('');
-  const [error, setError] = useState(false);
-  const [shake, setShake] = useState(false);
+  const [error, setError] = useState('');
   const [isSuccess, setIsSuccess] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const pinRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (isOpen) {
+      setUserId(MASTER_USER_ID);
       setPin('');
-      setError(false);
-      setShake(false);
+      setError('');
       setIsSuccess(false);
-      setTimeout(() => {
-        inputRef.current?.focus();
-      }, 100);
+      setTimeout(() => pinRef.current?.focus(), 100);
     }
   }, [isOpen]);
 
   if (!isOpen) return null;
 
-  const checkPin = (pinToCheck: string) => {
-    const isValid = verifyPin(pinToCheck);
-    if (isValid) {
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (isSuccess) return;
+    if (verifyPin(pin, userId)) {
       setIsSuccess(true);
-      setError(false);
+      setError('');
       setTimeout(() => {
         if (onSuccess) onSuccess();
         onClose();
       }, 300);
     } else {
-      // Auto Mismatch: trigger shake and immediately auto-reset!
-      setError(true);
-      setShake(true);
-      setTimeout(() => setShake(false), 400);
-      setTimeout(() => {
-        setPin('');
-        setError(false);
-        inputRef.current?.focus();
-      }, 450);
+      setError('ভুল Master User ID বা PIN! আবার চেষ্টা করুন।');
+      setPin('');
+      pinRef.current?.focus();
     }
-  };
-
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (isSuccess) return;
-    const val = e.target.value.replace(/\D/g, '').slice(0, 4);
-    setError(false);
-    setPin(val);
-    
-    // Auto Match on 4th digit
-    if (val.length === 4) {
-      checkPin(val);
-    }
-  };
-
-  const handleQuickFill = () => {
-    setPin('1111');
-    checkPin('1111');
   };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-in fade-in duration-200">
-      <div 
-        className={`relative w-full max-w-sm rounded-3xl bg-slate-900 border border-slate-800 shadow-2xl p-6 text-center space-y-5 transition-all ${
-          shake ? 'animate-bounce' : ''
-        }`}
-      >
-        {/* Close Button */}
+      <div className="relative w-full max-w-sm rounded-3xl bg-slate-900 border border-slate-800 shadow-2xl p-6 space-y-5">
         <button
           type="button"
           onClick={onClose}
@@ -90,8 +65,7 @@ export const AdminPinModal: React.FC<AdminPinModalProps> = ({
           <X className="w-5 h-5" />
         </button>
 
-        {/* Crown Icon / Header */}
-        <div className="pt-2">
+        <div className="pt-2 text-center">
           <div className="w-14 h-14 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center mx-auto shadow-lg shadow-amber-500/10">
             {isSuccess ? (
               <Check className="w-7 h-7 text-emerald-400 animate-in zoom-in" />
@@ -99,95 +73,64 @@ export const AdminPinModal: React.FC<AdminPinModalProps> = ({
               <Crown className="w-7 h-7" />
             )}
           </div>
-          <h2 className="text-lg font-bold text-white mt-3 font-display">
-            Master Admin Login
-          </h2>
+          <h2 className="text-lg font-bold text-white mt-3">Master Control</h2>
           <p className="text-xs text-slate-400 mt-1">
-            মাস্টার অ্যাডমিন প্যানেল আনলক করতে পিন দিন
+            Master User ID ও PIN দিয়ে Master Control Panel আনলক করুন
           </p>
         </div>
 
-        {/* PIN Input with automatic matching & auto-reset */}
-        <div className="space-y-4">
-          <div className="relative">
+        <form onSubmit={handleSubmit} className="space-y-3">
+          <div>
+            <label className="text-[11px] font-semibold text-slate-400 block mb-1">Master User ID</label>
             <input
-              ref={inputRef}
-              type="password"
+              type="text"
               inputMode="numeric"
-              pattern="[0-9]*"
-              maxLength={4}
-              value={pin}
-              onChange={handleInputChange}
-              className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
-              autoFocus
-              placeholder="••••"
+              value={userId}
+              onChange={(e) => setUserId(e.target.value.replace(/\D/g, '').slice(0, 10))}
+              className="w-full bg-slate-950 border border-slate-700 focus:border-amber-400 rounded-xl px-3 py-2.5 text-white font-mono text-sm outline-none"
+              autoComplete="username"
             />
-
-            {/* 4 Interactive PIN Digits Boxes */}
-            <div className="flex items-center justify-center gap-3 py-1">
-              {[0, 1, 2, 3].map((index) => {
-                const hasDigit = pin.length > index;
-                const isCurrent = pin.length === index;
-
-                return (
-                  <div
-                    key={index}
-                    className={`w-12 h-14 rounded-2xl flex items-center justify-center text-xl font-bold transition-all ${
-                      isSuccess
-                        ? 'border-2 border-emerald-500 bg-emerald-500/10 text-emerald-400'
-                        : error
-                        ? 'border-2 border-rose-500 bg-rose-500/10 text-rose-400'
-                        : isCurrent
-                        ? 'border-2 border-amber-400 bg-amber-400/15 shadow-md shadow-amber-400/20 text-amber-300'
-                        : hasDigit
-                        ? 'border-2 border-amber-400/80 bg-amber-400/10 text-amber-300'
-                        : 'border border-slate-700 bg-slate-800/80 text-slate-500'
-                    }`}
-                  >
-                    {hasDigit ? (
-                      <span className="w-3 h-3 rounded-full bg-amber-400 shadow-sm shadow-amber-400/50" />
-                    ) : isCurrent ? (
-                      <span className="w-0.5 h-5 bg-amber-400 animate-pulse" />
-                    ) : (
-                      <span className="w-1.5 h-1.5 rounded-full bg-slate-600" />
-                    )}
-                  </div>
-                );
-              })}
+          </div>
+          <div>
+            <label className="text-[11px] font-semibold text-slate-400 block mb-1">Master PIN</label>
+            <div className="relative">
+              <KeyRound className="w-4 h-4 text-amber-400/70 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                ref={pinRef}
+                type="password"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                maxLength={12}
+                value={pin}
+                onChange={(e) => { setPin(e.target.value.replace(/\D/g, '').slice(0, 12)); setError(''); }}
+                className="w-full bg-slate-950 border border-slate-700 focus:border-amber-400 rounded-xl pl-9 pr-3 py-2.5 text-white font-mono text-sm outline-none"
+                placeholder="••••"
+                autoComplete="current-password"
+              />
             </div>
           </div>
 
-          {/* Status Message */}
-          <div className="min-h-[22px]">
+          <div className="min-h-[20px] text-center">
             {isSuccess ? (
               <p className="text-xs text-emerald-400 font-medium flex items-center justify-center gap-1.5">
-                <Check className="w-4 h-4" />
-                <span>পিন সঠিক! অ্যাডমিন আনলক হচ্ছে...</span>
+                <Check className="w-4 h-4" /> সঠিক! Master Control Panel খুলছে...
               </p>
             ) : error ? (
-              <p className="text-xs text-rose-400 font-medium animate-pulse">
-                ভুল পিন! স্বয়ংক্রিয়ভাবে রিসেট হয়েছে, পুনরায় লিখুন
-              </p>
+              <p className="text-xs text-rose-400 font-medium">{error}</p>
             ) : (
-              <div className="flex items-center justify-center gap-1.5 text-xs text-slate-400">
-                <KeyRound className="w-3.5 h-3.5 text-amber-400/80" />
-                <span>ডিফল্ট পিন: <strong className="text-amber-300 font-mono">1111</strong> (অটো ম্যাচ)</span>
-              </div>
+              <p className="text-[11px] text-slate-500">সব অ্যাপে একই Master ID: {MASTER_USER_ID}</p>
             )}
           </div>
-        </div>
 
-        {/* 1-Click Quick Fill Button */}
-        <div className="pt-2 border-t border-slate-800/80">
           <button
-            type="button"
-            onClick={handleQuickFill}
-            className="w-full py-2.5 px-3 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 text-amber-300 font-semibold text-xs transition-colors flex items-center justify-center gap-2 cursor-pointer active:scale-95"
+            type="submit"
+            disabled={pin.length < 4 || isSuccess}
+            className="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 disabled:opacity-50 text-slate-950 font-bold text-xs transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-95"
           >
-            <Crown className="w-3.5 h-3.5 text-amber-400" />
-            <span>১-ক্লিকে পিন (1111) দিয়ে লগইন করুন</span>
+            <LogIn className="w-4 h-4" />
+            <span>Master Control Login</span>
           </button>
-        </div>
+        </form>
       </div>
     </div>
   );

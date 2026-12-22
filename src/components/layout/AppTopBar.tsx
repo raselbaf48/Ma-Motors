@@ -54,6 +54,8 @@ export const AppTopBar: React.FC<AppTopBarProps> = ({
         return 'Contact Us';
       case 'settings':
         return 'Settings';
+      case 'master':
+        return 'Master Control';
       case 'details':
         return 'Bike Details';
       default:
@@ -138,15 +140,15 @@ export const AppTopBar: React.FC<AppTopBarProps> = ({
               <span>Logout</span>
             </button>
           ) : (
-            /* When LOCKED: Show "Admin Login" (PIN 1111) Button */
+            /* When LOCKED: Master Control login (ID 48456 + PIN) */
             <button
               type="button"
-              onClick={() => openPinModal()}
+              onClick={() => openPinModal(() => onNavigate('master'))}
               className="flex items-center gap-1.5 sm:gap-2 px-3 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-bold text-xs shadow-md shadow-amber-500/20 transition-all cursor-pointer active:scale-95 group shrink-0"
-              title="Admin Login (PIN 1111)"
+              title="Master Control Login (ID: 48456)"
             >
               <Crown className="w-4 h-4 fill-slate-950 stroke-slate-950 group-hover:scale-110 transition-transform" />
-              <span>Admin Login</span>
+              <span>Master Control</span>
             </button>
           )}
         </div>

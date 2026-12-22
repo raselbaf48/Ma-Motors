@@ -221,4 +221,5 @@ export type ActivePage =
   | 'about' 
   | 'auth' 
   | 'admin'
+  | 'master'
   | 'menu';

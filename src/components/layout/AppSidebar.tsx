@@ -124,6 +124,13 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
       adminOnly: false
     },
     {
+      id: 'master' as ActivePage,
+      label: 'Master Control',
+      icon: Crown,
+      adminOnly: false,
+      badge: undefined
+    },
+    {
       id: 'settings' as ActivePage,
       label: 'Settings',
       icon: Settings,
@@ -136,6 +143,11 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
   const visibleNavItems = navItems.filter((item) => !item.adminOnly || isAdmin);
 
   const handleNavClick = (item: typeof navItems[0]) => {
+    if (item.id === 'master' && !isAdmin) {
+      handleClose();
+      openPinModal(() => onNavigate('master'));
+      return;
+    }
     onNavigate(item.id);
     handleClose();
   };
